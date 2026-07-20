@@ -57,7 +57,7 @@ export TOKEN="PASTE_TOKEN_HERE"
 Upload:
 
 ```bash
-echo "Moore interview demo" > sample.txt
+echo "Sample file for testing secure upload and download." > sample.txt
 
 curl -X POST http://localhost:8080/api/files \
   -H "Authorization: Bearer $TOKEN" \
