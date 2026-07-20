@@ -1,49 +1,76 @@
-# HD Map QA Visualization Tool
+# Cloud File Storage System
 
-A Python and Streamlit application that checks lane-level GeoJSON data for possible quality problems.
+A secure backend file-storage service built with Java, Spring Boot, PostgreSQL, Redis, MinIO, Docker, and JWT authentication.
 
-The tool finds errors and displays them in a table and on a visual map.
+The project allows users to upload, download, organize, share, and delete files through REST APIs.
 
 ## Features
 
-* Upload GeoJSON or JSON files
-* Detect missing lane connections
-* Detect references to lanes that do not exist
-* Find disconnected lane segments
-* Find invalid coordinates
-* Detect large coordinate jumps
-* Check invalid geometry
-* Display results in a table
-* Highlight errors on a map
-* Run automated tests with Pytest
+* User registration and login
+* JWT authentication
+* Secure file upload and download
+* Folder organization
+* File metadata storage
+* Role-based access control
+* Expiring public sharing links
+* Redis caching
+* S3-compatible object storage with MinIO
+* PostgreSQL database
+* Swagger and OpenAPI documentation
+* Unit tests
+* Docker support
 
 ## Technologies
 
-* Python
-* Streamlit
-* GeoJSON
-* Shapely
-* Pandas
-* Matplotlib
-* OpenCV
-* NumPy
-* Pytest
+* Java 21
+* Spring Boot
+* Spring Security
+* Spring Data JPA
+* PostgreSQL
+* Redis
+* MinIO
+* JWT
+* Docker
+* Maven
+* Swagger/OpenAPI
+* JUnit
 
 ## Project Structure
 
 ```text
-hd-map-qa/
-├── app.py
-├── validator.py
-├── requirements.txt
-├── pytest.ini
+cloud-file-storage/
+├── src/
+│   ├── main/
+│   │   ├── java/com/siankop/cloudstorage/
+│   │   │   ├── auth/
+│   │   │   ├── config/
+│   │   │   ├── error/
+│   │   │   ├── file/
+│   │   │   ├── security/
+│   │   │   └── user/
+│   │   └── resources/
+│   │       └── application.yml
+│   └── test/
+├── docker-compose.yml
+├── pom.xml
 ├── README.md
-├── data/
-│   ├── sample.geojson
-│   └── valid-sample.geojson
-└── tests/
-    ├── conftest.py
-    └── test_validator.py
+└── .gitignore
+```
+
+## How the System Works
+
+```text
+User request
+     ↓
+JWT authentication
+     ↓
+Spring Boot REST API
+     ↓
+PostgreSQL stores metadata
+     ↓
+MinIO stores file contents
+     ↓
+Redis caches file information
 ```
 
 ## Installation
@@ -51,96 +78,225 @@ hd-map-qa/
 Clone the repository:
 
 ```bash
-git clone https://github.com/siankop22/hd-map-qa.git
-cd hd-map-qa
+git clone https://github.com/siankop22/cloud-file-storage.git
+cd cloud-file-storage
 ```
 
-Create and activate a virtual environment:
+## Start PostgreSQL and Redis
+
+Make sure Docker Desktop is running.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+docker compose up -d postgres redis
 ```
 
-Install the required packages:
+Check the containers:
 
 ```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+docker compose ps
+```
+
+## Start MinIO
+
+Install MinIO on macOS:
+
+```bash
+brew install minio/stable/minio
+```
+
+Create a storage folder:
+
+```bash
+mkdir -p ~/minio-data
+```
+
+Start MinIO:
+
+```bash
+MINIO_ROOT_USER=minioadmin \
+MINIO_ROOT_PASSWORD=minioadmin \
+minio server ~/minio-data --console-address ":9001"
+```
+
+Keep this Terminal window open.
+
+MinIO API:
+
+```text
+http://localhost:9000
+```
+
+MinIO console:
+
+```text
+http://localhost:9001
+```
+
+Login:
+
+```text
+Username: minioadmin
+Password: minioadmin
 ```
 
 ## Run the Tests
 
 ```bash
-python -m pytest -q
+mvn clean test
 ```
 
 Expected result:
 
 ```text
-2 passed
+BUILD SUCCESS
 ```
 
 ## Run the Application
 
 ```bash
-python -m streamlit run app.py
+mvn spring-boot:run
 ```
 
-Open:
+The application runs at:
 
 ```text
-http://localhost:8501
+http://localhost:8080
 ```
 
-If no file is uploaded, the application automatically uses:
+Swagger documentation:
 
 ```text
-data/sample.geojson
+http://localhost:8080/swagger-ui.html
 ```
 
-## Validation Checks
-
-The tool checks for:
-
-* Missing lane connections
-* Missing referenced lanes
-* Gaps between connected lanes
-* Invalid longitude and latitude values
-* Large jumps between nearby points
-* Invalid geometry types
-* Lanes with fewer than two points
-
-## Expected GeoJSON Properties
-
-Each lane should contain:
-
-* A unique `id`
-* A `LineString` geometry
-* At least two coordinate points
-* A `next_id` or `"terminal": true`
-
-## How It Works
+Health check:
 
 ```text
-GeoJSON file
-      ↓
-Read lane data
-      ↓
-Run validation checks
-      ↓
-Create issue list
-      ↓
-Display table and map
+http://localhost:8080/actuator/health
 ```
 
-## Limitations
+## API Examples
 
-* Uses simple two-dimensional distance calculations
-* Assumes longitude and latitude coordinates
-* Does not automatically repair data
-* Does not check complex intersections
-* Intended as a data-inspection prototype
+### Register
+
+```bash
+curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "Password123!"
+  }'
+```
+
+### Login
+
+```bash
+export TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "Password123!"
+  }' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+```
+
+### Create a Sample File
+
+```bash
+echo "Sample file for testing secure upload and download." > sample.txt
+```
+
+### Upload a File
+
+```bash
+curl -X POST http://localhost:8080/api/files \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@sample.txt" \
+  -F "folderPath=/documents"
+```
+
+### List Files
+
+```bash
+curl http://localhost:8080/api/files \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Download a File
+
+Replace `1` with the file ID.
+
+```bash
+curl -L http://localhost:8080/api/files/1/download \
+  -H "Authorization: Bearer $TOKEN" \
+  -o downloaded-file.txt
+```
+
+### Create a Sharing Link
+
+```bash
+curl -X POST \
+  "http://localhost:8080/api/files/1/share?hours=24" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Delete a File
+
+```bash
+curl -X DELETE http://localhost:8080/api/files/1 \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Database Design
+
+PostgreSQL stores:
+
+* User accounts
+* Password hashes
+* User roles
+* File names
+* File sizes
+* Content types
+* Folder paths
+* MinIO object keys
+* File ownership
+* Sharing tokens
+* Sharing expiration times
+
+The actual file contents are stored in MinIO.
+
+## Security
+
+The project includes:
+
+* BCrypt password hashing
+* JWT authentication
+* Protected API endpoints
+* Ownership checks
+* Expiring public sharing tokens
+* File-name cleaning
+* File-size limits
+* Exception handling
+
+## Current Limitations
+
+* Folder organization uses folder paths instead of separate folder records
+* The project does not include a front-end application
+* Sharing permissions are limited to public expiring links
+* MinIO runs locally during development
+* Production secrets should be stored in environment variables
+
+## Future Improvements
+
+* Add a React front end
+* Add shared folders
+* Add file version history
+* Add search and filtering
+* Add file previews
+* Add email-based sharing
+* Add antivirus scanning
+* Add refresh tokens
+* Add cloud deployment
+* Add integration tests
 
 ## Author
 
