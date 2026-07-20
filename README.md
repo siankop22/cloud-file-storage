@@ -1,73 +1,150 @@
-# Cloud File Storage System
+# HD Map QA Visualization Tool
 
-A backend project using:
+A Python and Streamlit application that checks lane-level GeoJSON data for possible quality problems.
 
-- Java 21 and Spring Boot
-- PostgreSQL for users and file metadata
-- MinIO for S3-compatible object storage
-- Redis for metadata caching
-- JWT authentication
-- Secure share links
-- Swagger/OpenAPI
-- JUnit tests
+The tool finds errors and displays them in a table and on a visual map.
 
-## Run
+## Features
 
-```bash
-docker compose up -d
-mvn test
-mvn spring-boot:run
-```
+* Upload GeoJSON or JSON files
+* Detect missing lane connections
+* Detect references to lanes that do not exist
+* Find disconnected lane segments
+* Find invalid coordinates
+* Detect large coordinate jumps
+* Check invalid geometry
+* Display results in a table
+* Highlight errors on a map
+* Run automated tests with Pytest
 
-Swagger:
+## Technologies
 
-```text
-http://localhost:8080/swagger-ui.html
-```
+* Python
+* Streamlit
+* GeoJSON
+* Shapely
+* Pandas
+* Matplotlib
+* OpenCV
+* NumPy
+* Pytest
 
-MinIO console:
-
-```text
-http://localhost:9001
-```
-
-Login for local MinIO:
+## Project Structure
 
 ```text
-minioadmin
-minioadmin
+hd-map-qa/
+├── app.py
+├── validator.py
+├── requirements.txt
+├── pytest.ini
+├── README.md
+├── data/
+│   ├── sample.geojson
+│   └── valid-sample.geojson
+└── tests/
+    ├── conftest.py
+    └── test_validator.py
 ```
 
-## Test with curl
+## Installation
 
-Register:
+Clone the repository:
 
 ```bash
-curl -s -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"thang@example.com","password":"Password123!"}'
+git clone https://github.com/siankop22/hd-map-qa.git
+cd hd-map-qa
 ```
 
-Copy the returned token:
+Create and activate a virtual environment:
 
 ```bash
-export TOKEN="PASTE_TOKEN_HERE"
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-Upload:
+Install the required packages:
 
 ```bash
-echo "Sample file for testing secure upload and download." > sample.txt
-
-curl -X POST http://localhost:8080/api/files \
-  -H "Authorization: Bearer $TOKEN" \
-  -F "file=@sample.txt" \
-  -F "folderPath=/interview"
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-List files:
+## Run the Tests
 
 ```bash
-curl http://localhost:8080/api/files \
-  -H "Authorization: Bearer $TOKEN"
+python -m pytest -q
 ```
+
+Expected result:
+
+```text
+2 passed
+```
+
+## Run the Application
+
+```bash
+python -m streamlit run app.py
+```
+
+Open:
+
+```text
+http://localhost:8501
+```
+
+If no file is uploaded, the application automatically uses:
+
+```text
+data/sample.geojson
+```
+
+## Validation Checks
+
+The tool checks for:
+
+* Missing lane connections
+* Missing referenced lanes
+* Gaps between connected lanes
+* Invalid longitude and latitude values
+* Large jumps between nearby points
+* Invalid geometry types
+* Lanes with fewer than two points
+
+## Expected GeoJSON Properties
+
+Each lane should contain:
+
+* A unique `id`
+* A `LineString` geometry
+* At least two coordinate points
+* A `next_id` or `"terminal": true`
+
+## How It Works
+
+```text
+GeoJSON file
+      ↓
+Read lane data
+      ↓
+Run validation checks
+      ↓
+Create issue list
+      ↓
+Display table and map
+```
+
+## Limitations
+
+* Uses simple two-dimensional distance calculations
+* Assumes longitude and latitude coordinates
+* Does not automatically repair data
+* Does not check complex intersections
+* Intended as a data-inspection prototype
+
+## Author
+
+**Thang Sian Kop**
+
+* GitHub: https://github.com/siankop22
+* LinkedIn: https://www.linkedin.com/in/thang-sian-kop/
